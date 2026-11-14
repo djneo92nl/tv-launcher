@@ -63,6 +63,27 @@ def item_entry(it):
             "unplayed": ud.get("UnplayedItemCount"), "collection": it.get("CollectionType") or ""}
 
 
+# What a Pi 2 can decode in hardware (or cheaply enough in software): anything else is transcoded by the server first.
+PI_VIDEO = {"h264", "mpeg4", "mpeg2video", "msmpeg4v3", "mjpeg"}
+
+
+def needs_transcode(source, limited):
+    """Decide before playing: can this device play the file as it is? `source` is one entry of an item's MediaSources.
+    limited: a small box (the Pi profiles) that cannot handle HEVC, 10-bit or very large video. Unknown details mean direct play."""
+    if not limited or not source:
+        return False
+    for st in source.get("MediaStreams") or []:
+        if st.get("Type") != "Video":
+            continue
+        codec = (st.get("Codec") or "").lower()
+        if codec and codec not in PI_VIDEO:
+            return True
+        if (st.get("BitDepth") or 8) > 8 or (st.get("Width") or 0) > 1920 or (st.get("Height") or 0) > 1088:
+            return True
+        break
+    return False
+
+
 def playable(entry):
     return entry["type"] in ("Movie", "Episode", "Video", "MusicVideo")
 
@@ -193,6 +214,14 @@ class Client:
         return net.request(f"{self.host}/Items/{item_id}/Images/Primary?{urlencode(q)}", headers=self.headers(), timeout=self.timeout, limit=4_000_000)
 
     # ---- playback ----
+    def media_source(self, item_id):
+        """The first MediaSource of an item (codecs, size, bit depth), or None when the server does not say."""
+        try:
+            srcs = self.get(f"/Users/{self.user_id}/Items/{item_id}").get("MediaSources") or []
+        except Exception:
+            return None
+        return srcs[0] if srcs else None
+
     def direct_url(self, item_id):
         return f"{self.host}/Videos/{item_id}/stream?{urlencode({'static': 'true', 'MediaSourceId': item_id})}"
 

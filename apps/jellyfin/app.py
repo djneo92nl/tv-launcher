@@ -353,7 +353,12 @@ class Jellyfin(Shell):
         sibs = siblings or [e]
         idx = next((i for i, x in enumerate(sibs) if x["id"] == e["id"]), 0)
         self.playing = {"entry": e, "list": sibs, "index": idx, "method": "DirectStream", "last_report": 0, "fell_back": False}
-        self.begin_playback(start_at)
+        limited = self.cfg.get("profile") in ("pi", "hdmi")
+        transcode = limited and jf.needs_transcode(self.client.media_source(e["id"]), limited)     # decide first: do not make a Pi 2 try HEVC
+        self.playing["fell_back"] = transcode
+        self.begin_playback(start_at, transcode=transcode)
+        if transcode:
+            self.pb.say("TRANSCODING", 4)
 
     def begin_playback(self, start_at, transcode=False):
         p, e = self.playing, self.playing["entry"]

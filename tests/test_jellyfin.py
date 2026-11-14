@@ -332,3 +332,21 @@ class AppTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DecideBeforePlayTests(unittest.TestCase):
+    def src(self, codec="h264", depth=8, w=1920, h=1080):
+        return {"MediaStreams": [{"Type": "Audio", "Codec": "aac"}, {"Type": "Video", "Codec": codec, "BitDepth": depth, "Width": w, "Height": h}]}
+
+    def test_a_small_box_transcodes_what_it_cannot_decode(self):
+        self.assertTrue(jf.needs_transcode(self.src("hevc"), True))
+        self.assertTrue(jf.needs_transcode(self.src("h264", depth=10), True))
+        self.assertTrue(jf.needs_transcode(self.src("h264", w=3840, h=2160), True))
+
+    def test_plain_h264_and_unknowns_play_directly(self):
+        self.assertFalse(jf.needs_transcode(self.src("h264"), True))
+        self.assertFalse(jf.needs_transcode(None, True))
+        self.assertFalse(jf.needs_transcode({}, True))
+
+    def test_a_desktop_plays_everything_directly(self):
+        self.assertFalse(jf.needs_transcode(self.src("hevc", depth=10, w=3840, h=2160), False))

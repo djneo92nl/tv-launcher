@@ -57,7 +57,7 @@ class Jellyfin(Shell):
         self.client = jf.Client(host, saved.get("device_id") or uuid.uuid4().hex)
         self.pb = Playback(self.mpv, None)
         self.stack, self.note, self.state, self.error = [], "", "connecting", ""
-        self.covers, self.cover_q, self.cover_pending, self.img_shown = {}, queue.Queue(), set(), {}
+        self.covers, self.cover_q, self.cover_pending, self.img_shown = images.Cache(), queue.Queue(), set(), {}
         self.playing = None              # {"entry", "list", "index", "method", "last_report"}
         self.user_text = saved.get("user_name", "")
         self.qc_ok, self.prefer_password = False, False
@@ -192,6 +192,7 @@ class Jellyfin(Shell):
                 self.covers[key] = images.parse_image(self.client.poster(key[0], key[1]))
             except (NetError, ImageError, jf.JellyfinError):
                 self.covers[key] = None
+            self.cover_pending.discard(key)                      # an evicted poster can be fetched again
             self.later(self.refresh)
 
     def poster_height(self, canvas_h):

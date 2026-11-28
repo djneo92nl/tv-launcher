@@ -47,7 +47,7 @@ class ReMoment(Shell):
         self.stack, self.now_open, self.note = [], False, ""
         self.connected, self.conn_error = False, ""
         self.queue, self.qi, self.fail_run = [], -1, 0
-        self.covers, self.cover_q, self.cover_pending = {}, queue.Queue(), set()
+        self.covers, self.cover_q, self.cover_pending = images.Cache(), queue.Queue(), set()
         self.img_shown = {}
         self.search_text = ""
         threading.Thread(target=self._cover_worker, daemon=True, name="covers").start()
@@ -86,6 +86,7 @@ class ReMoment(Shell):
                 self.covers[key] = images.parse_bmp(self.client.fetch_cover(art, key[1]))
             except (NetError, ImageError, rm.ReMomentError):
                 self.covers[key] = None                          # no cover: a placeholder is drawn, and we do not ask again
+            self.cover_pending.discard(key)                      # an evicted cover can be fetched again
             self.later(self.refresh)
 
     def cover_size(self, biggest=False):

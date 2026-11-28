@@ -179,3 +179,25 @@ def make_bmp(w, h, pixel):
             row += bytes((b, g, r))
         rows += row + b"\0" * (stride - len(row))
     return b"BM" + struct.pack("<IHHI", 54 + len(rows), 0, 0, 54) + struct.pack("<IiiHHIIiiII", 40, w, h, 1, 24, 0, len(rows), 2835, 2835, 0, 0) + bytes(rows)
+
+
+class Cache(dict):
+    """A dict that keeps only the `limit` most recently used entries: covers and posters are raw BGRA (about 130 KB each),
+    so an unbounded cache would grow without limit while browsing a big library on a Pi with 1 GB of memory."""
+
+    def __init__(self, limit=60):
+        super().__init__()
+        self.limit = limit
+
+    def get(self, key, default=None):
+        if key in self:
+            v = super().pop(key)
+            super().__setitem__(key, v)               # move to the "most recent" end (dicts keep insertion order)
+            return v
+        return default
+
+    def __setitem__(self, key, value):
+        super().pop(key, None)
+        super().__setitem__(key, value)
+        while len(self) > self.limit:
+            del self[next(iter(self))]

@@ -602,3 +602,14 @@ class SharedWindowTests(unittest.TestCase):
         for c in self.conns:
             c.close()
         self.assertEqual(m.events.get(timeout=2), {"event": "mpv-exited", "code": 0})
+
+
+class CacheTests(unittest.TestCase):
+    def test_keeps_only_the_most_recently_used(self):
+        c = images.Cache(limit=3)
+        for k in "abc":
+            c[k] = k
+        c.get("a")                     # a is now the freshest
+        c["d"] = "d"
+        self.assertEqual(sorted(c), ["a", "c", "d"])
+        self.assertIsNone(c.get("b"))

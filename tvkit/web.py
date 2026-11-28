@@ -417,7 +417,7 @@ class WebServer:
         self.thread = None
 
     def start(self):
-        self.thread = threading.Thread(target=lambda: self.httpd.serve_forever(poll_interval=0.05), daemon=True, name="web")
+        self.thread = threading.Thread(target=lambda: self.httpd.serve_forever(poll_interval=0.5), daemon=True, name="web")
         self.thread.start()
 
     def stop(self):

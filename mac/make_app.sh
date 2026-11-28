@@ -5,6 +5,7 @@
 set -e
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 PARENT="$(dirname "$HERE")"
+LIGHT=0; [ "$1" = "--light" ] && { LIGHT=1; shift; }
 DEST="${1:-$HERE/dist}"
 APP="$DEST/TV Launcher.app"
 rm -rf "$APP"
@@ -42,16 +43,20 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 
+# the app brings its own mpv and python (tools/bundle_macos.py); `sh mac/make_app.sh --light` leaves them out and uses Homebrew's
+if [ "$LIGHT" != 1 ]; then python3 "$HERE/tools/bundle_macos.py" "$APP"; fi
+
 # apps start with a minimal PATH: add Homebrew (mpv), and prefer its python3 (the system one is old)
 cat > "$APP/Contents/MacOS/tv-launcher" <<'LAUNCH'
 #!/bin/sh
-export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-APPDIR="$(cd "$(dirname "$0")/../Resources/app" && pwd)"
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+APPDIR="$HERE/Resources/app"
+export PATH="$HERE/Resources/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"      # the bundled mpv first, Homebrew's if the app was built with --light
 LOG="$HOME/Library/Logs/tv-launcher.log"
 exec >>"$LOG" 2>&1
 echo "--- $(date) start"
 command -v mpv >/dev/null 2>&1 || { echo "mpv not found: brew install mpv"; osascript -e 'display alert "TV Launcher needs mpv" message "Install it with:  brew install mpv"' >/dev/null 2>&1; exit 1; }
-for PY in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
+for PY in "$HERE/Resources/python/bin/python3" /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
   [ -x "$PY" ] && exec "$PY" "$APPDIR/launcher.py" "$@"
 done
 echo "python3 not found"; exit 1

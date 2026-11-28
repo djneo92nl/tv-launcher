@@ -24,12 +24,16 @@ python3 -m unittest discover -s tests
 
 ## As a desktop app
 
-**Mac** (`brew install mpv` first):
+**Mac** (building needs `brew install mpv python3`; running the result needs nothing):
 
 ```bash
-sh mac/make_app.sh            # builds dist/TV Launcher.app, with an icon
+sh mac/make_app.sh            # builds dist/TV Launcher.app (about 90 MB), with an icon, mpv and Python inside
+sh mac/make_app.sh --light    # the small version: uses Homebrew's mpv and python3 instead
 open "dist/TV Launcher.app"   # log: ~/Library/Logs/tv-launcher.log
 ```
+
+The bundled app carries mpv, Python and their libraries (`tools/bundle_macos.py`), signed ad hoc, for the same kind of Mac it was built on (Apple silicon or Intel).
+It is not notarised: copy it to another Mac and Gatekeeper will ask you to allow it once (right-click, Open). Not tried on a Mac without Homebrew.
 
 **Linux desktop** (X11 or Wayland; `sudo apt install mpv python3`):
 
